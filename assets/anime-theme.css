@@ -1,0 +1,259 @@
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap');
+@import url('/knight-assets/navbar.css');
+
+:root {
+  --font-family: Outfit, system-ui, sans-serif;
+  --bg-color: #090e18;
+  --card-bg: rgba(12, 20, 32, .94);
+  --card-bg-subtle: #141f30;
+  --card-border: #34475c;
+  --card-border-hover: #93d9d4;
+  --primary-red: #9be7dd;
+  --primary-red-hover: #c1fff4;
+  --red-glow: 0 12px 28px #080e1d70;
+  --text-white: #f5f9ff;
+  --text-gray: #c0cedf;
+  --text-muted: #a6b8cd;
+  --radius-xl: 14px;
+}
+body[data-theme="cozy"], body.theme-cozy {
+  --card-bg: rgba(27, 22, 29, .95);
+  --card-bg-subtle: #231d2a;
+  --card-border: #594456;
+  --primary-red: #ffd0a7;
+  --primary-red-hover: #ffe1c8;
+  --text-gray: #ded0d9;
+  --text-muted: #bdafbf;
+}
+.ambient-glow, .ambient-vignette, .hero-card-glow, .hero-tag { display: none; }
+.nav-link, .theme-toggle-btn, .header-tg-link, .header-yt-btn,
+.header-sponsor-link .sponsor-title, .drawer-nav-item, .drawer-social-link,
+.btn-copy, .btn-qr, .btn-download, .btn-node-copy, .btn-node-qr, .btn-node-dl,
+.btn-view-nodes, .proto-btn, .bku-btn {
+  font-size: .9375rem;
+  line-height: 1.3;
+}
+.btn-primary-red, .btn-secondary-dark { font-size: 1rem; line-height: 1.3; }
+.mobile-nav-bar .mob-link { font-size: .875rem; }
+.hero-section {
+  display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: clamp(24px, 5vw, 76px); align-items: end;
+  padding-block: clamp(90px, 16vw, 225px) 38px;
+}
+.hero-title {
+  max-width: 12ch; font-size: clamp(3rem, 6.2vw, 6rem);
+  line-height: .96; letter-spacing: -.055em;
+}
+.hero-desc { max-width: 45ch; color: var(--text-gray); }
+.hero-right { width: 100%; min-width: 0; }
+.single-hero-card {
+  width: 100%; max-width: none; aspect-ratio: 16 / 9; height: auto;
+  box-sizing: border-box;
+  border: 1px solid #b9d7ee63; border-radius: 14px;
+  background: #101725; box-shadow: 0 16px 48px #060910a8;
+}
+.single-hero-card .hero-card-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 0;
+}
+.single-hero-card .hero-card-badge { background: #101725f0; color: #fff; }
+.location-card, .features-bar-card, .subs-container-card, .nodes-container-card,
+.bku-card, .bku-table-wrap, .bku-limit, .cinema-modal-box {
+  background: var(--card-bg); border-color: var(--card-border);
+}
+.sub-row-card, .node-item-card, .metric-box, .node-uri-input {
+  min-width: 0; background: var(--card-bg-subtle); border-color: var(--card-border);
+}
+.subs-container-card, .nodes-container-card { margin-top: clamp(36px, 7vw, 100px); }
+.section-heading { letter-spacing: -.035em; }
+.btn-primary-red, .btn-copy, .btn-node-copy { background: var(--primary-red); color: #101c25; text-shadow: none; }
+.btn-primary-red:hover, .btn-copy:hover, .btn-node-copy:hover { background: var(--primary-red-hover); color: #101c25; }
+.btn-primary-red:active, .btn-secondary-dark:active, .header-yt-btn:active { scale: .98; }
+a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--primary-red); outline-offset: 3px; }
+.bku-table-wrap { overflow-x: auto; }
+
+@media (max-width: 850px) {
+  .hero-section { grid-template-columns: minmax(0, 1fr); padding-block: clamp(120px, 26svh, 210px) 28px; align-items: start; }
+  .hero-title { font-size: clamp(2.8rem, 9.5vw, 5rem); }
+  .hero-btn-row, .sub-action-group, .node-actions-row { flex-wrap: wrap; }
+  .nodes-grid { grid-template-columns: minmax(0, 1fr); }
+  .drawer-social-link { min-height: 44px; touch-action: manipulation; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .single-hero-card, .hero-card-img, .btn-primary-red, .btn-secondary-dark, .header-yt-btn {
+    transition: none; animation: none;
+  }
+}
+
+:root {
+  --wallpaper: url('/knight-assets/crimson-moon.webp');
+  --wallpaper-mobile: url('/knight-assets/crimson-moon-mobile.webp');
+  --primary-red: #ff8ca5;
+  --primary-red-hover: #ffc0cb;
+  --card-bg: #100b13ed;
+  --card-bg-subtle: #1a101b;
+  --card-border: #79404f;
+  --card-border-hover: #ff8ca5;
+  --frame-light: #e899a0;
+  --scene-wash: #1b0914;
+}
+body[data-theme="cozy"], body.theme-cozy {
+  --wallpaper: url('/knight-assets/moonlit-shrine.webp');
+  --wallpaper-mobile: url('/knight-assets/moonlit-shrine-mobile.webp');
+  --primary-red: #ff5360;
+  --primary-red-hover: #ff7780;
+  --card-bg: #19090dee;
+  --card-bg-subtle: #311015;
+  --card-border: #ad3442;
+  --card-border-hover: #fff;
+  --frame-light: #fff;
+  --scene-wash: #1c070b;
+  --text-white: #fff;
+  --text-gray: #fff;
+  --text-muted: #e8d8da;
+  --accent-blue: var(--primary-red);
+  --accent-purple: #fff;
+}
+body .cinema-bg, body[data-theme="cozy"] .cinema-bg, body.theme-cozy .cinema-bg {
+  background: linear-gradient(90deg, #09070cb8 10%, #09070c60 63%, #09070c0d),
+    linear-gradient(0deg, var(--scene-wash), transparent 40%),
+    var(--wallpaper) center / cover no-repeat;
+}
+.single-hero-card, .location-card, .features-bar-card,
+.subs-container-card, .nodes-container-card, .bku-card, .bku-table-wrap {
+  border: 1px solid var(--card-border);
+  box-shadow: inset 0 0 0 2px #100a14, inset 0 0 0 3px #fca7ad25, 0 12px 40px #09050b85;
+}
+.hero-title, .section-heading { font-family: Georgia, serif; }
+.hero-title { max-width: 14ch; }
+.hero-title .accent-red { display: block; text-shadow: 0 0 20px #f437696e; }
+.mobile-nav-bar .mob-link.active {
+  color: #fff3f5; background: #6b1731; border-color: var(--frame-light);
+}
+.btn-primary-red, .btn-copy, .btn-node-copy {
+  background: linear-gradient(180deg, #9c2449, #431124);
+  border: 1px solid var(--frame-light); color: #fff3f5;
+}
+.btn-primary-red:hover, .btn-copy:hover, .btn-node-copy:hover { background: #a52c50; color: #fff; }
+.section-heading, .brand-title { color: #fff5f8; }
+.sub-row-card, .node-item-card, .metric-box {
+  box-shadow: inset 0 1px #f59ba52b;
+}
+.section-top-row { border-bottom: 1px solid #fcb1bc40; padding-bottom: 14px; }
+@media (max-width: 850px) {
+  body .cinema-bg, body[data-theme="cozy"] .cinema-bg, body.theme-cozy .cinema-bg {
+    background: linear-gradient(0deg, var(--scene-wash) 14%, #120d19b8 48%, #0b080c25),
+      var(--wallpaper-mobile) center top / cover no-repeat;
+  }
+}
+
+/* Mobile dock */
+:root {
+  --nav-red: #ff4564;
+  --nav-secondary: #f06575;
+  --nav-surface: #260e19;
+  --nav-panel: #120910;
+  --nav-text: #fff0f2;
+}
+body:is([data-theme="cozy"], .theme-cozy) {
+  --nav-red: #ff4c58;
+  --nav-secondary: #fff;
+  --nav-surface: #351015;
+  --nav-panel: #17090c;
+  --nav-text: #fff;
+}
+@media (max-width: 768px) {
+  .drawer-socials { flex-wrap: wrap; }
+  .mobile-nav-bar {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 3px;
+    left: 10px;
+    right: 10px;
+    bottom: max(8px, env(safe-area-inset-bottom));
+    height: auto;
+    padding: 4px;
+    border: 1px solid var(--nav-secondary);
+    border-radius: 17px;
+    background: var(--nav-panel);
+  }
+  .mobile-nav-bar .mob-link {
+    min-height: 48px;
+    color: var(--nav-text);
+    justify-content: center;
+    border: 1px solid transparent;
+    border-radius: 12px;
+  }
+  .mobile-nav-bar .mob-link.active {
+    color: var(--nav-red);
+    background: var(--nav-surface);
+    border-color: var(--nav-secondary);
+  }
+}
+
+/* Moonlit Shrine controls and surfaces */
+body:is([data-theme="cozy"], .theme-cozy) {
+  --shrine-border: var(--card-border);
+  --shrine-white: #fff;
+  --shrine-surface: linear-gradient(155deg, #351015, #18090c 62%);
+  --shrine-action: linear-gradient(180deg, #bc2030, #7d101c);
+  --shrine-inner: inset 0 0 0 2px #19090d, inset 0 0 0 3px #ffffff35;
+}
+body:is([data-theme="cozy"], .theme-cozy) :is(
+  .single-hero-card, .location-card, .features-bar-card,
+  .subs-container-card, .nodes-container-card, .bku-card, .bku-table-wrap,
+  .bku-limit, .sub-row-card, .node-item-card, .metric-box, .cinema-modal-box, .mobile-drawer
+) {
+  --corner: radial-gradient(ellipse at top left, #fff 0 1px, transparent 6px);
+  border: 1px solid var(--shrine-border);
+  border-radius: 16px 8px;
+  background:
+    var(--corner) left 4px top 4px / 10px 10px no-repeat,
+    var(--corner) right 4px bottom 4px / 10px 10px no-repeat,
+    var(--shrine-surface);
+  box-shadow: var(--shrine-inner), 0 12px 30px #0b06128c;
+}
+body:is([data-theme="cozy"], .theme-cozy) :is(
+  .btn-primary-red, .btn-copy, .btn-node-copy, .btn-view-nodes,
+  .drawer-nav-item.active, .proto-btn.active
+) {
+  background: var(--shrine-action);
+  border: 1px solid var(--shrine-white);
+  border-radius: 13px 6px;
+  color: var(--shrine-white);
+  box-shadow: var(--shrine-inner), 0 0 13px #ff354957;
+}
+body:is([data-theme="cozy"], .theme-cozy) :is(
+  .btn-secondary-dark, .btn-qr, .btn-node-qr, .btn-download, .btn-node-dl,
+  .bku-btn, .drawer-social-link, .drawer-nav-item:not(.active), .proto-btn:not(.active), .btn-close-modal
+) {
+  background: var(--shrine-surface);
+  border: 1px solid var(--shrine-border);
+  border-radius: 12px 6px;
+  color: var(--shrine-white);
+  box-shadow: var(--shrine-inner);
+}
+@media (hover: hover) and (pointer: fine) {
+  body:is([data-theme="cozy"], .theme-cozy) :is(
+    .btn-primary-red, .btn-copy, .btn-node-copy, .btn-view-nodes,
+    .btn-secondary-dark, .btn-qr, .btn-node-qr, .btn-download, .btn-node-dl,
+    .bku-btn, .drawer-social-link, .drawer-nav-item, .proto-btn, .btn-close-modal
+  ):hover { border-color: var(--shrine-white); color: #fff; }
+}
+
+body:is([data-theme="cozy"], .theme-cozy) :is(.bku-note, .bku-sync input:focus) {
+  border-color: var(--shrine-border);
+  background: var(--card-bg-subtle);
+}
+body:is([data-theme="cozy"], .theme-cozy) :is(.bku-bar-fill, .bku-limit.is-warn .bku-bar-fill, .bku-limit.is-over .bku-bar-fill) {
+  background: linear-gradient(90deg, #bc2030, #ff5360);
+  box-shadow: none;
+}
+body:is([data-theme="cozy"], .theme-cozy) :is(.bku-limit.is-warn, .bku-limit.is-over) {
+  border-color: var(--primary-red);
+}

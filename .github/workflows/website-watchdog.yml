@@ -1,0 +1,26 @@
+name: Website watchdog
+
+on:
+  schedule:
+    - cron: '2-59/5 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    env:
+      WATCHDOG_BASE_URL: ${{ vars.WATCHDOG_BASE_URL }}
+    steps:
+      - name: Check public liveness endpoint
+        shell: bash
+        run: |
+          if [[ "$WATCHDOG_BASE_URL" != https://* ]]; then
+            echo "::error::Set WATCHDOG_BASE_URL to the site's public HTTPS base URL."
+            exit 1
+          fi
+          curl --silent --show-error --fail --connect-timeout 5 \
+            --max-time 15 --retry 2 --retry-max-time 45 \
+            --proto '=https' --output /dev/null "${WATCHDOG_BASE_URL%/}/healthz"

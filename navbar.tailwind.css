@@ -1,0 +1,128 @@
+/* Scoped Tailwind utilities for the panel header. */
+.cinema-header {
+  @apply mb-5 pb-0 pt-5;
+  container: panel-header / inline-size;
+}
+
+.cinema-header .header-inner {
+  @apply flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#0d0d12]/80 px-7 py-4 shadow-lg shadow-black/20 backdrop-blur-md;
+}
+
+.cinema-header .header-brand {
+  @apply min-w-0 gap-2.5;
+}
+
+.cinema-header .header-brand .brand-icon-box {
+  @apply h-11 w-11 shrink-0 rounded-none border-0 bg-transparent shadow-none;
+  transform: none;
+}
+
+.cinema-header .header-brand .brand-logo-img {
+  @apply h-full w-full rounded-none object-contain;
+}
+
+.cinema-header .brand-title {
+  @apply whitespace-nowrap text-lg font-semibold tracking-tight;
+}
+
+.cinema-header .brand-title :is(.white-text, .red-text) {
+  @apply text-zinc-100;
+}
+
+.cinema-header .header-brand .brand-tagline {
+  @apply whitespace-nowrap text-[10px] font-medium tracking-[.14em] text-zinc-400;
+}
+
+.cinema-header .header-nav {
+  @apply flex shrink-0 items-center gap-1 rounded-none border-0 bg-transparent p-0 backdrop-blur-none;
+}
+
+.cinema-header .header-nav .nav-link {
+  @apply min-h-12 whitespace-nowrap rounded-xl border border-transparent bg-transparent px-3 py-2 text-base font-medium text-zinc-400 shadow-none transition-colors;
+}
+
+.cinema-header .header-nav .nav-icon {
+  @apply h-5 w-5;
+}
+
+.cinema-header .header-nav .nav-link.active {
+  @apply border-red-500/20 bg-red-500/10 text-red-400;
+}
+
+.cinema-header .header-nav .nav-link.active .nav-icon {
+  @apply text-current opacity-100;
+}
+
+.cinema-header .header-nav .active-indicator,
+.cinema-header .header-actions .sponsor-tag {
+  @apply hidden;
+}
+
+.cinema-header .header-actions {
+  @apply shrink-0 items-center justify-end gap-1;
+}
+
+.cinema-header .header-actions :is(.theme-toggle-btn, .header-sponsor-link, .header-tg-link, .header-yt-btn, .hamburger-btn) {
+  @apply min-h-12 whitespace-nowrap rounded-lg border border-transparent bg-none px-3 py-2 text-sm font-medium text-zinc-400 shadow-none transition-colors;
+  background-color: transparent;
+  transform: none;
+  scale: none;
+}
+
+.cinema-header .header-actions :is(.theme-svg, .tg-svg, .yt-svg) {
+  @apply h-[18px] w-[18px] text-current;
+}
+
+.cinema-header .header-actions .hamburger-bar {
+  @apply bg-zinc-300;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cinema-header .header-nav .nav-link:not(.active):hover,
+  .cinema-header .header-actions :is(.theme-toggle-btn, .header-sponsor-link, .header-tg-link, .header-yt-btn, .hamburger-btn):hover {
+    @apply border-white/10 bg-white/5 text-zinc-100 shadow-none;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cinema-header .header-nav .nav-link,
+  .cinema-header .header-actions :is(.theme-toggle-btn, .header-sponsor-link, .header-tg-link, .header-yt-btn, .hamburger-btn) {
+    @apply transition-none;
+  }
+}
+
+@container panel-header (width < 1040px) {
+  .cinema-header .header-inner {
+    @apply flex-wrap gap-y-2;
+  }
+
+  .cinema-header .header-nav {
+    @apply order-last w-full justify-center;
+  }
+}
+
+@media (max-width: 768px) {
+  .cinema-header .header-inner {
+    @apply flex-nowrap gap-2 px-4 py-3;
+  }
+
+  .cinema-header .brand-title {
+    @apply whitespace-normal text-base;
+  }
+
+  .cinema-header .header-brand .brand-icon-box {
+    @apply h-10 w-10;
+  }
+
+  .cinema-header .header-nav,
+  .cinema-header .header-actions .header-sponsor-link,
+  .cinema-header .theme-toggle-label {
+    @apply hidden;
+  }
+
+  .cinema-header .header-actions :is(.theme-toggle-btn, .hamburger-btn) {
+    @apply min-h-12 min-w-12 justify-center p-0;
+    touch-action: manipulation;
+  }
+}
