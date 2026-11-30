@@ -653,6 +653,12 @@ function buildConfig(userOverrides = {}) {
   if (env.MASS_PROXY_URL || env.SB_MASS_PROXY) cfg.massProxyUrl = env.MASS_PROXY_URL || env.SB_MASS_PROXY;
 
   // Protocol enable switches via env
+  if (/-box\.run\.cloud(?::\d+)?\/?$/i.test(env.PUBLIC_URL || '')) {
+    // Run Cloud's HTTPS edge expects a complete WebSocket handshake.
+    cfg.enable.vlessHttpUpgrade = false;
+    cfg.enable.vmessHttpUpgrade = false;
+    cfg.enable.trojanHttpUpgrade = false;
+  }
   if (env.ENABLE_HYSTERIA2 !== undefined) cfg.enable.hysteria2 = parseBool(env.ENABLE_HYSTERIA2, cfg.enable.hysteria2);
   if (env.ENABLE_VLESS_WS !== undefined) cfg.enable.vlessWs = parseBool(env.ENABLE_VLESS_WS, cfg.enable.vlessWs);
   if (env.ENABLE_HTTPUPGRADE !== undefined) cfg.enable.vlessHttpUpgrade = parseBool(env.ENABLE_HTTPUPGRADE, cfg.enable.vlessHttpUpgrade);
@@ -3530,67 +3536,21 @@ function createHttpPanel(config, stateManager, engineStatusGetter, resolvedHostG
     const ico = {
       lock: svg('<rect x="4.5" y="10.5" width="15" height="10" rx="3.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>'),
       key: svg('<circle cx="8" cy="15" r="3.5"/><path d="M10.5 12.5 19 4M16 7l2 2M14 9l1.5 1.5"/>'),
-      shield: svg('<path d="M12 3.2 5 6v5.2c0 4.3 2.9 8.2 7 9.6 4.1-1.4 7-5.3 7-9.6V6l-7-2.8z"/><path d="m9 12 2.2 2.2L15.5 10"/>'),
       eye: svg('<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>'),
       eyeOff: svg('<path d="M3 3l18 18"/><path d="M10.6 5.6A9.6 9.6 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a16.7 16.7 0 0 1-3.1 3.8M6.3 6.9C3.9 8.6 2.5 12 2.5 12S6 18.5 12 18.5c1.6 0 3-.4 4.2-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>'),
       info: svg('<circle cx="12" cy="12" r="9"/><path d="M12 8v4.5M12 16h.01"/>'),
       tg: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/></svg>',
       arrow: svg('<path d="M5 12h14M13 6l6 6-6 6"/>'),
-      spark: svg('<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6.3 6.3l2.5 2.5M15.2 15.2l2.5 2.5M6.3 17.7l2.5-2.5M15.2 8.8l2.5-2.5"/>')
     };
-    const field = (name, fa, en, attrs, icon, i) =>
-      '<div class="f" style="--i:' + i + '"><label for="bk-' + name + '"><span class="en">' + en + '</span><span class="fa">' + fa + '</span></label>' +
+    const field = (name, fa, en, attrs, icon) =>
+      '<div class="f"><label for="bk-' + name + '"><span class="en">' + en + '</span><span class="fa">' + fa + '</span></label>' +
       '<div class="inp"><span class="ic">' + icon + '</span>' +
       '<input id="bk-' + name + '" name="' + name + '" type="password" ' + attrs + ' dir="ltr" spellcheck="false">' +
       '<button type="button" class="eye" data-for="bk-' + name + '" aria-label="Show / hide password" aria-pressed="false"><span class="e1">' + ico.eye + '</span><span class="e2">' + ico.eyeOff + '</span></button>' +
       '</div></div>';
     const splitMsg = (m) => String(m).split(' / ').map((t, i) => '<span class="' + (i === 0 && /[\u0600-\u06FF]/.test(t) ? 'fa' : 'en') + '">' + bkEsc(t) + '</span>').join('');
-    let idx = 0;
-    const css =
-      '*{box-sizing:border-box;margin:0;padding:0}' +
-      ':root{--txt:#eef0ff;--sub:#b7bddc;--mut:#8a90b3;--line:rgba(255,255,255,.10);--glass:rgba(22,24,44,.46);--vio:#8b7cf6;--blu:#6aa8ff;--rose:#f08aa6;--ease:cubic-bezier(.22,1,.36,1);' +
-      '--font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--fa:Vazirmatn,Tahoma,"Segoe UI",sans-serif}' +
-      'html,body{min-height:100%}body{min-height:100vh;background:#0c0e1d;color:var(--txt);font-family:var(--font);-webkit-font-smoothing:antialiased;overflow-x:hidden}' +
-      '.bg{position:fixed;inset:-60px;z-index:0;background:url(' + A + '/bg.jpg) center/cover no-repeat;filter:blur(34px) saturate(.85) brightness(.5);transform:scale(1.12)}' +
-      'body.cozy .bg{background-image:url(' + A + '/cozybg.jpg)}' +
-      '.veil{position:fixed;inset:0;z-index:1;background:radial-gradient(1200px 700px at 15% 0%,rgba(106,168,255,.20),transparent 60%),radial-gradient(900px 700px at 100% 100%,rgba(139,124,246,.24),transparent 60%),radial-gradient(600px 420px at 85% 10%,rgba(240,138,166,.10),transparent 60%),linear-gradient(180deg,rgba(10,12,26,.45),rgba(10,12,26,.70))}' +
-      '.blob{position:fixed;z-index:1;border-radius:50%;filter:blur(60px);opacity:.45;pointer-events:none;animation:float 22s var(--ease) infinite alternate}' +
-      '.b1{width:340px;height:340px;left:-80px;top:18%;background:#4f6bff}.b2{width:300px;height:300px;right:-60px;bottom:8%;background:#7c5cf0;animation-delay:-8s}.b3{width:200px;height:200px;right:22%;top:-60px;background:#e0708f;opacity:.22;animation-delay:-14s}' +
-      '.wrap{position:relative;z-index:2;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:40px 18px}' +
-      '.brand{display:flex;align-items:center;gap:12px;color:var(--txt);text-decoration:none;opacity:0;animation:fadeUp .8s var(--ease) .05s forwards}' +
-      '.brand img{width:38px;height:38px;border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,.35)}.brand b{display:block;font-size:1.05rem;font-weight:700;letter-spacing:-.01em}.brand b span{background:linear-gradient(90deg,#ff8fa3,#f472b6);-webkit-background-clip:text;background-clip:text;color:transparent}.brand small{display:block;font-size:.7rem;letter-spacing:.14em;color:var(--mut);text-transform:uppercase;margin-top:2px}' +
-      '.card{position:relative;width:100%;max-width:440px;padding:36px 32px 28px;border-radius:28px;background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.025) 60%),var(--glass);border:1px solid var(--line);backdrop-filter:blur(26px) saturate(1.2);-webkit-backdrop-filter:blur(26px) saturate(1.2);' +
-      'box-shadow:0 40px 90px -30px rgba(0,0,0,.65),0 18px 40px -20px rgba(76,60,170,.45),inset 0 1px 0 rgba(255,255,255,.08);opacity:0;animation:fadeUp .9s var(--ease) .12s forwards}' +
-      '.card>*{opacity:0;animation:fadeUp .8s var(--ease) forwards;animation-delay:calc(.28s + var(--i,0) * .07s)}' +
-      '.logo{width:84px;height:84px;margin:0 auto 18px;border-radius:50%;padding:3px;background:linear-gradient(140deg,rgba(106,168,255,.9),rgba(139,124,246,.9) 55%,rgba(240,138,166,.75));box-shadow:0 14px 34px -10px rgba(120,100,240,.55)}' +
-      '.logo div{width:100%;height:100%;border-radius:50%;background:#12142a;display:flex;align-items:center;justify-content:center;overflow:hidden}.logo img{width:64px;height:64px;border-radius:50%;display:block}' +
-      '.head{text-align:center}.pill{display:inline-flex;align-items:center;gap:7px;padding:6px 14px;border-radius:999px;background:rgba(139,124,246,.14);border:1px solid rgba(139,124,246,.22);color:#cfc6ff;font-size:.7rem;font-weight:700;letter-spacing:.12em}.pill svg{width:14px;height:14px}' +
-      'h1{margin:14px 0 4px;font-size:1.7rem;font-weight:750;letter-spacing:-.02em;line-height:1.25}h1 span{background:linear-gradient(90deg,#9cc3ff,#c3b5ff 55%,#ffb1c3);-webkit-background-clip:text;background-clip:text;color:transparent}' +
-      '.tfa{direction:rtl;font-family:var(--fa);font-size:1rem;color:var(--sub);font-weight:600}' +
-      '.sub{margin:12px auto 24px;max-width:340px;font-size:.86rem;line-height:1.8;color:var(--mut)}.sub span{display:block}.fa{direction:rtl;font-family:var(--fa)}.sub .fa{color:var(--sub)}' +
-      '.alert{display:flex;gap:11px;align-items:flex-start;margin:0 0 18px;padding:13px 16px;border-radius:18px;background:rgba(240,138,166,.10);border:1px solid rgba(240,138,166,.22);color:#ffd5df;font-size:.84rem;line-height:1.65}.alert svg{flex:0 0 18px;width:18px;height:18px;margin-top:2px;color:#ff9fb6}.alert>div{flex:1}.alert span{display:block}.alert .fa{text-align:right}' +
-      '.f{margin-bottom:16px}.f label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 6px 8px;font-size:.74rem;font-weight:600;letter-spacing:.08em;color:var(--sub)}.f label .fa{letter-spacing:0;font-weight:400;color:var(--mut);font-size:.8rem}' +
-      '.inp{position:relative;display:flex;align-items:center}.inp input{width:100%;height:52px;padding:0 52px 0 50px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--txt);font:inherit;font-size:.98rem;outline:none;' +
-      'transition:border-color .35s var(--ease),background .35s var(--ease),box-shadow .35s var(--ease)}.inp input::placeholder{color:#7b81a6}' +
-      '.inp input:hover{background:rgba(255,255,255,.07)}.inp input:focus{border-color:rgba(160,145,255,.55);background:rgba(255,255,255,.08);box-shadow:0 0 0 5px rgba(139,124,246,.14),0 10px 26px -14px rgba(120,100,240,.6)}' +
-      '.ic{position:absolute;left:19px;width:19px;height:19px;color:#8a90b3;pointer-events:none;transition:color .35s var(--ease)}.inp:focus-within .ic{color:#c3b5ff}.ic svg,.eye svg{width:19px;height:19px;display:block}' +
-      '.eye{position:absolute;right:8px;width:38px;height:38px;border:0;border-radius:50%;background:transparent;color:#8a90b3;cursor:pointer;display:grid;place-items:center;transition:background .3s var(--ease),color .3s var(--ease)}.eye:hover{background:rgba(255,255,255,.07);color:var(--txt)}' +
-      '.eye span{grid-area:1/1;display:block;transition:opacity .3s var(--ease),transform .3s var(--ease)}.eye .e2{opacity:0;transform:scale(.7) rotate(-12deg)}.eye.on .e1{opacity:0;transform:scale(.7) rotate(12deg)}.eye.on .e2{opacity:1;transform:none}.eye.on{color:#c3b5ff}' +
-      '.hint{margin:-6px 8px 16px;font-size:.73rem;line-height:1.65;color:var(--mut)}.hint span{display:block}.hint .fa{text-align:right}' +
-      '.btn{position:relative;width:100%;height:54px;margin-top:10px;display:flex;align-items:center;justify-content:center;gap:10px;border:0;border-radius:999px;cursor:pointer;color:#fff;font:inherit;font-size:.98rem;font-weight:650;letter-spacing:.01em;' +
-      'background:linear-gradient(135deg,#5b7cfa 0%,#8b6cf3 55%,#d9719a 100%);background-size:160% 160%;background-position:0% 50%;box-shadow:0 16px 34px -14px rgba(120,100,240,.75),inset 0 1px 0 rgba(255,255,255,.18);' +
-      'transition:transform .35s var(--ease),box-shadow .35s var(--ease),background-position .6s var(--ease),filter .35s var(--ease)}.btn:hover{transform:translateY(-2px);background-position:100% 50%;box-shadow:0 22px 44px -16px rgba(120,100,240,.85),inset 0 1px 0 rgba(255,255,255,.2)}' +
-      '.btn:active{transform:translateY(0) scale(.99)}.btn:focus-visible{outline:none;box-shadow:0 0 0 5px rgba(139,124,246,.25),0 16px 34px -14px rgba(120,100,240,.75)}.btn svg{width:19px;height:19px;transition:transform .35s var(--ease)}.btn:hover svg{transform:translateX(3px)}' +
-      '.btn[disabled]{filter:saturate(.7) brightness(.9);cursor:wait}.btn .fa{font-family:var(--fa)}' +
-      '.safe{display:flex;align-items:center;justify-content:center;gap:7px;margin-top:18px;font-size:.74rem;color:var(--mut)}.safe svg{width:15px;height:15px;color:#8fd6b4}' +
-      '.foot{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;opacity:0;animation:fadeUp .8s var(--ease) .55s forwards}.foot a{display:inline-flex;align-items:center;gap:8px;padding:9px 18px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--sub);text-decoration:none;font-size:.8rem;' +
-      'backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:background .3s var(--ease),color .3s var(--ease),transform .3s var(--ease)}.foot a:hover{background:rgba(255,255,255,.1);color:var(--txt);transform:translateY(-1px)}.foot svg{width:15px;height:15px}' +
-      '.foot .sp{font-size:.6rem;font-weight:700;letter-spacing:.1em;padding:2px 7px;border-radius:999px;background:rgba(106,168,255,.16);color:#a9ccff}' +
-      '@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}@keyframes float{0%{transform:translate(0,0) scale(1)}100%{transform:translate(40px,-30px) scale(1.12)}}' +
-      '@media (max-width:480px){.card{padding:30px 20px 24px;border-radius:26px}h1{font-size:1.45rem}.inp input{height:50px}}' +
-      '@media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}.brand,.card,.card>*,.foot{opacity:1!important}}';
     const js =
-      'try{var t=localStorage.getItem("bk-theme")||localStorage.getItem("bk_gate_theme");if(t==="cozy")document.body.classList.add("cozy");}catch(e){}' +
+      'try{var t=localStorage.getItem("bk-theme")||localStorage.getItem("bk_gate_theme");if(t==="cozy")document.body.setAttribute("data-theme","cozy");}catch(e){}' +
       'document.querySelectorAll(".eye").forEach(function(b){b.addEventListener("click",function(){var i=document.getElementById(b.getAttribute("data-for"));if(!i)return;var s=i.type==="password";' +
       'var p=i.selectionStart,q=i.selectionEnd;i.type=s?"text":"password";b.classList.toggle("on",s);b.setAttribute("aria-pressed",s?"true":"false");i.focus();try{i.setSelectionRange(p,q);}catch(e){}});});' +
       'var f=document.getElementById("bk-form");if(f)f.addEventListener("submit",function(){var b=f.querySelector(".btn");if(b)setTimeout(function(){b.disabled=true;},0);});';
@@ -3598,27 +3558,25 @@ function createHttpPanel(config, stateManager, engineStatusGetter, resolvedHostG
       '<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=5">' +
       '<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#0c0e1d">' +
       '<title>' + (setup ? 'Create Password' : 'Login') + ' | Blue Knight Gate</title>' +
-      '<link rel="icon" type="image/png" href="' + A + '/logo.png"><style>' + css + '</style></head><body>' +
-      '<div class="bg"></div><div class="veil"></div><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>' +
+      '<link rel="icon" type="image/png" href="' + A + '/logo.png"><link rel="stylesheet" href="/knight-assets/anime-theme.css"><link rel="stylesheet" href="/knight-assets/login.css"></head><body data-theme="dark">' +
+      '<div class="bg"></div>' +
       '<main class="wrap">' +
       '<a class="brand" href="/' + panelPath + '/login"><img src="' + A + '/logo.png" alt="" onerror="this.style.display=\'none\'">' +
-      '<div><b>Blue Knight <span>Gate</span></b><small>Stream Without Limits</small></div></a>' +
+      '<div><b>Blue Knight <span>Gate</span></b></div></a>' +
       '<form id="bk-form" class="card" method="post" action="/' + panelPath + '/login" autocomplete="on">' +
-      '<div class="head" style="--i:' + (idx++) + '"><div class="logo"><div><img src="' + A + '/logo.png" alt="Blue Knight" onerror="this.style.display=\'none\'"></div></div>' +
-      '<div class="pill">' + (setup ? ico.spark : ico.shield) + (setup ? 'FIRST-TIME SETUP' : 'WELCOME BACK') + '</div>' +
+      '<div class="head">' +
       '<h1>' + (setup ? 'Create your <span>panel password</span>' : 'Sign in to <span>your gate</span>') + '</h1>' +
       '<div class="tfa">' + (setup ? 'ساخت رمز پنل' : 'ورود به پنل') + '</div>' +
       '<p class="sub">' + (setup
         ? '<span class="fa">اولین ورود: یه رمز برای پنل بساز (حداقل ۸ کاراکتر).</span><span>First visit: create a panel password (min 8 characters).</span>'
         : '<span class="fa">رمز پنل رو وارد کن.</span><span>Enter your panel password to continue.</span>') + '</p></div>' +
-      (msg ? '<div class="alert" role="alert" style="--i:' + (idx++) + '">' + ico.info + '<div>' + splitMsg(msg) + '</div></div>' : '') +
-      (needKey ? field('setup_key', 'کلید راه‌اندازی', 'SETUP KEY', 'autocomplete="off" required placeholder="SETUP_KEY"', ico.key, idx++) +
-        '<div class="hint" style="--i:' + (idx++) + '"><span class="fa">مقدار SETUP_KEY که توی Secrets گذاشتی.</span><span>The SETUP_KEY value from your Secrets / variables.</span></div>' : '') +
+      (msg ? '<div class="alert" role="alert">' + ico.info + '<div>' + splitMsg(msg) + '</div></div>' : '') +
+      (needKey ? field('setup_key', 'کلید راه‌اندازی', 'SETUP KEY', 'autocomplete="off" required placeholder="SETUP_KEY"', ico.key) +
+        '<div class="hint"><span class="fa">مقدار SETUP_KEY که توی Secrets گذاشتی.</span><span>The SETUP_KEY value from your Secrets / variables.</span></div>' : '') +
       field('password', setup ? 'رمز جدید' : 'رمز', setup ? 'NEW PASSWORD' : 'PASSWORD',
-        'minlength="' + (setup ? 8 : 1) + '" autocomplete="' + (setup ? 'new-password' : 'current-password') + '" required autofocus placeholder="' + (setup ? 'At least 8 characters' : 'Your panel password') + '"', ico.lock, idx++) +
-      (setup ? field('confirm', 'تکرار رمز', 'CONFIRM PASSWORD', 'minlength="8" autocomplete="new-password" required placeholder="Repeat password"', ico.lock, idx++) : '') +
-      '<button type="submit" class="btn" style="--i:' + (idx++) + '"><span class="fa">' + (setup ? 'ساخت رمز و ورود' : 'ورود') + '</span><span>&middot;</span><span>' + (setup ? 'Create &amp; enter' : 'Sign in') + '</span>' + ico.arrow + '</button>' +
-      '<div class="safe" style="--i:' + (idx++) + '">' + ico.shield + '<span>' + (setup ? 'Stored as a salted scrypt hash on the server' : 'Private session &middot; 30 days') + '</span></div>' +
+        'minlength="' + (setup ? 8 : 1) + '" autocomplete="' + (setup ? 'new-password' : 'current-password') + '" required autofocus placeholder="' + (setup ? 'At least 8 characters' : 'Your panel password') + '"', ico.lock) +
+      (setup ? field('confirm', 'تکرار رمز', 'CONFIRM PASSWORD', 'minlength="8" autocomplete="new-password" required placeholder="Repeat password"', ico.lock) : '') +
+      '<button type="submit" class="btn"><span class="fa">' + (setup ? 'ساخت رمز و ورود' : 'ورود') + '</span><span>&middot;</span><span>' + (setup ? 'Create &amp; enter' : 'Sign in') + '</span>' + ico.arrow + '</button>' +
       '</form>' +
       '<div class="foot"><a href="https://t.me/BlueKnight_Net" target="_blank" rel="noopener">' + ico.tg + 'Telegram</a>' +
       '<a href="https://t.me/whitedns" target="_blank" rel="noopener"><span class="sp">SPONSOR</span>WhiteDNS</a></div>' +
