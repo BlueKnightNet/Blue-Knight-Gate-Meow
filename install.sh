@@ -1,0 +1,110 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+if (( EUID != 0 )); then
+  command -v sudo >/dev/null || { echo 'Run this installer from a root shell.' >&2; exit 1; }
+  exec sudo bash "$0" "$@"
+fi
+
+public_url=${1:-}
+port=${2:-8080}
+if [[ ! $public_url =~ ^https://[a-zA-Z0-9][a-zA-Z0-9.-]*$ ]] ||
+   [[ ! $port =~ ^[0-9]{1,5}$ ]] || (( 10#$port < 1024 || 10#$port > 65535 )); then
+  echo 'Usage: bash install.sh https://your-public-hostname [port]' >&2
+  exit 1
+fi
+port=$((10#$port))
+
+if ! command -v node >/dev/null || ! command -v npm >/dev/null ||
+   ! node -e 'process.exit(Number(process.versions.node.split(".")[0]) < 18 ? 1 : 0)'; then
+  apt-get update
+  apt-get install -y nodejs npm
+fi
+node -e 'process.exit(Number(process.versions.node.split(".")[0]) < 18 ? 1 : 0)' || {
+  echo 'Install Node.js 18 or newer and rerun.' >&2
+  exit 1
+}
+for dependency in git curl openssl; do
+  if ! command -v "$dependency" >/dev/null; then
+    apt-get update
+    apt-get install -y git curl openssl ca-certificates
+    break
+  fi
+done
+
+app=/opt/blue-knight-gate
+config=/etc/blue-knight-gate.env
+data=/var/lib/blue-knight-gate
+service_user=blue-knight-gate
+repo=https://github.com/BlueKnightNet/Blue-Knight-Gate-Meow.git
+if [[ -e $app ]]; then
+  [[ $(git -C "$app" remote get-url origin) == "$repo" ]] || {
+    echo "Unexpected repository at $app." >&2
+    exit 1
+  }
+else
+  git clone --branch blue-knight-net --single-branch "$repo" "$app"
+fi
+cd "$app"
+npm ci --omit=dev
+if ! id "$service_user" >/dev/null 2>&1; then
+  useradd --system --user-group --home-dir "$data" --shell /usr/sbin/nologin "$service_user"
+fi
+install -d -m 700 -o "$service_user" -g "$service_user" "$data"
+
+umask 077
+if [[ ! -f $config ]]; then
+  {
+    printf 'PANEL_PASSWORD=%s\n' "$(openssl rand -hex 24)"
+    printf 'SUB_TOKEN=%s\n' "$(openssl rand -hex 32)"
+    printf 'UUID=%s\n' "$(cat /proc/sys/kernel/random/uuid)"
+  } > "$config"
+fi
+
+export PORT=$port PUBLIC_URL=$public_url BK_DATA_DIR=$data
+if [[ -d /run/systemd/system ]] && command -v systemctl >/dev/null; then
+  cat > /etc/systemd/system/blue-knight-gate.service <<EOF
+[Unit]
+Description=Blue Knight Gate Meow
+After=network-online.target
+
+[Service]
+WorkingDirectory=$app
+User=$service_user
+Group=$service_user
+EnvironmentFile=$config
+Environment=PORT=$port
+Environment=PUBLIC_URL=$public_url
+Environment=BK_DATA_DIR=$data
+ExecStart=$(command -v node) $app/index.js
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
+EOF
+  chmod 644 /etc/systemd/system/blue-knight-gate.service
+  systemctl daemon-reload
+  systemctl enable blue-knight-gate.service
+  systemctl restart blue-knight-gate.service
+else
+  set -a
+  source "$config"
+  set +a
+  pid_file=/run/blue-knight-gate.pid
+  if [[ -f $pid_file ]] && kill -0 "$(cat "$pid_file")" 2>/dev/null; then
+    echo "Blue Knight Gate is already running. Restart it before changing the URL or port." >&2
+    exit 1
+  fi
+  nohup runuser -u "$service_user" -- node index.js </dev/null >>/var/log/blue-knight-gate.log 2>&1 &
+  printf '%s\n' "$!" > "$pid_file"
+fi
+
+for ((attempt = 0; attempt < 60; attempt++)); do
+  if curl --silent --output /dev/null --max-time 2 "http://127.0.0.1:$port/"; then
+    printf 'Panel URL: %s\nCredentials: %s\n' "$public_url" "$config"
+    exit 0
+  fi
+  sleep 1
+done
+echo 'Panel did not respond. Check journalctl -u blue-knight-gate or /var/log/blue-knight-gate.log.' >&2
+exit 1
