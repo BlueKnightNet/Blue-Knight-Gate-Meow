@@ -66,7 +66,16 @@ if [[ -z $public_url ]]; then
 
   runcloud_cli=(npx --yes --package=runcloud -- runcloud)
   if ! node -e 'process.exit(Number(process.versions.node.split(".")[0]) < 22 ? 1 : 0)'; then
-    runcloud_cli=(npx --yes --package=node@22 --package=runcloud -- runcloud)
+    runcloud_cli=(
+      npx --yes --package=node@22 --package=runcloud --
+      bash -c '
+        if ! node -e "process.exit(parseInt(process.versions.node, 10) < 22 ? 1 : 0)"; then
+          echo "Run Cloud CLI requires Node.js 22 or newer." >&2
+          exit 1
+        fi
+        exec node "$(command -v runcloud)" "$@"
+      ' runcloud
+    )
   fi
   if [[ -z ${RUN_CLOUD_API_KEY:-} ]]; then
     "${runcloud_cli[@]}" login
