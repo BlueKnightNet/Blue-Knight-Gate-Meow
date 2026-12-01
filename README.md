@@ -6,39 +6,25 @@ Create a [persistent Run Cloud sandbox](https://docs.run.cloud/compute/boxes)
 with port 8080 exposed. Use the `runcloud/agent-base` image to start with Node.js
 and npm already installed. Persistence disables the five-minute idle pause.
 
-### 1. Sign in from your local terminal
+### 1. Create the sandbox in Run Cloud
 
-Use Bash on your computer with Node.js, npm, and OpenSSL available.
-Sign in to the Run Cloud account where you want the panel to live.
+In the Run Cloud dashboard, create a persistent sandbox with the `runcloud/agent-base` image. Give it a unique name so it gets its own public hostname.
 
-```bash
-npx --yes runcloud login
-```
+### 2. Expose port 8080
 
-### 2. Create and expose a separate sandbox
+Publish port `8080` for that sandbox and copy the public HTTPS URL Run Cloud assigns. Open the sandbox?s web shell from the dashboard.
 
-Run this in the same local terminal. The random suffix gives each panel its own
-public hostname. Keep this terminal open for the next step.
+### 3. Run the installer in the Run Cloud web shell
+
+Paste this block into the sandbox?s Bash shell. When prompted, paste the public HTTPS URL from step 2.
 
 ```bash
-panel_name="blue-knight-gate-$(openssl rand -hex 8)"
-panel_url="https://${panel_name}-box.run.cloud"
-npx --yes runcloud sandbox create --name "$panel_name" --image runcloud/agent-base --persistent --expose 8080 --cpu 1 --memory 1024
+read -r -p 'Public HTTPS URL from Run Cloud: ' panel_url &&
+curl -fsSL https://raw.githubusercontent.com/BlueKnightNet/Blue-Knight-Gate-Meow/blue-knight-net/install.sh -o /tmp/blue-knight-gate-install.sh &&
+bash /tmp/blue-knight-gate-install.sh "$panel_url"
 ```
 
-### 3. Install and start the panel
-
-After Run Cloud reports that the route is ready, run this from the same
-local terminal. It runs the installer inside the new sandbox and passes its
-public URL automatically.
-
-```bash
-npx --yes runcloud sandbox ssh "$panel_name" -- "curl -fsSL https://raw.githubusercontent.com/BlueKnightNet/Blue-Knight-Gate-Meow/blue-knight-net/install.sh -o /tmp/blue-knight-gate-install.sh && bash /tmp/blue-knight-gate-install.sh '$panel_url'"
-```
-
-For an existing sandbox, pass its own assigned HTTPS URL to `install.sh`.
-The installer generates a separate panel password, subscription token, and
-proxy UUID on each fresh installation.
+Each fresh installation generates its own panel password, subscription token, and proxy UUID.
 
 ### 4. Open the panel
 
