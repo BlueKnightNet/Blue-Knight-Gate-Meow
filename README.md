@@ -3,10 +3,11 @@
 ## Install on Run Cloud
 
 Create a [persistent Run Cloud sandbox](https://docs.run.cloud/compute/boxes)
-with port 8080 exposed. Persistent sandboxes have idle pause disabled.
+with port 8080 exposed. Use the `runcloud/agent-base` image to start with Node.js
+and npm already installed. Persistence disables the five-minute idle pause.
 
 ```bash
-runcloud sandbox create --name blue-knight-gate --persistent --expose 8080 --cpu 1 --memory 1024
+runcloud sandbox create --name blue-knight-gate --image runcloud/agent-base --persistent --expose 8080 --cpu 1 --memory 1024
 runcloud sandbox ssh blue-knight-gate
 ```
 

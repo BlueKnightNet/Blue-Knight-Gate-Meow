@@ -15,22 +15,25 @@ if [[ ! $public_url =~ ^https://[a-zA-Z0-9][a-zA-Z0-9.-]*$ ]] ||
 fi
 port=$((10#$port))
 
+packages=()
 if ! command -v node >/dev/null || ! command -v npm >/dev/null ||
    ! node -e 'process.exit(Number(process.versions.node.split(".")[0]) < 18 ? 1 : 0)'; then
-  apt-get update
-  apt-get install -y nodejs npm
+  packages+=(nodejs npm)
 fi
-node -e 'process.exit(Number(process.versions.node.split(".")[0]) < 18 ? 1 : 0)' || {
+for dependency in git curl openssl; do
+  if ! command -v "$dependency" >/dev/null; then
+    packages+=("$dependency")
+  fi
+done
+if (( ${#packages[@]} )); then
+  printf 'Installing missing packages: %s\n' "${packages[*]}"
+  apt-get -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 update
+  apt-get -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 install -y --no-install-recommends "${packages[@]}"
+fi
+command -v npm >/dev/null && node -e 'process.exit(Number(process.versions.node.split(".")[0]) < 18 ? 1 : 0)' || {
   echo 'Install Node.js 18 or newer and rerun.' >&2
   exit 1
 }
-for dependency in git curl openssl; do
-  if ! command -v "$dependency" >/dev/null; then
-    apt-get update
-    apt-get install -y git curl openssl ca-certificates
-    break
-  fi
-done
 
 app=/opt/blue-knight-gate
 config=/etc/blue-knight-gate.env
