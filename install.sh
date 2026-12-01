@@ -8,7 +8,7 @@ fi
 
 public_url=${1:-}
 port=${2:-8080}
-if [[ ! $public_url =~ ^https://[a-zA-Z0-9][a-zA-Z0-9.-]*$ ]] ||
+if [[ -n $public_url && ! $public_url =~ ^https://[a-zA-Z0-9][a-zA-Z0-9.-]*$ ]] ||
    [[ ! $port =~ ^[0-9]{1,5}$ ]] || (( 10#$port < 1024 || 10#$port > 65535 )); then
   echo 'Usage: bash install.sh https://your-public-hostname [port]' >&2
   exit 1
@@ -50,6 +50,36 @@ else
 fi
 cd "$app"
 npm ci --omit=dev
+
+if [[ -z $public_url ]]; then
+  sandbox_host=$(hostname -s)
+  if [[ ! $sandbox_host =~ ^sbx[-_]([a-f0-9]+)$ ]]; then
+    echo 'Pass the public HTTPS URL explicitly outside a Run Cloud sandbox.' >&2
+    exit 1
+  fi
+  sandbox_id="sbx_${BASH_REMATCH[1]}"
+  read -r -p 'Generate a random panel name and publish it on Run Cloud? [y/N] ' choice
+  case "$choice" in
+    y|Y|yes|YES|Yes) ;;
+    *) echo 'Panel setup skipped.'; exit 0 ;;
+  esac
+
+  if [[ -z ${RUN_CLOUD_API_KEY:-} ]]; then
+    npx --yes runcloud login
+  fi
+  sandbox=$(npx --yes runcloud sandbox get "$sandbox_id" --json)
+  panel_name=$(node -e 'const box = JSON.parse(process.argv[1]).box; if (box) process.stdout.write(box.name || "");' "$sandbox")
+  if [[ -z $panel_name ]]; then
+    panel_name=$(openssl rand -hex 7)
+  fi
+  route=$(npx --yes runcloud sandbox expose "$sandbox_id" --name "$panel_name" --port "$port" --json)
+  public_url=$(node -e 'process.stdout.write(JSON.parse(process.argv[1]).url || "");' "$route")
+  if [[ ! $public_url =~ ^https://[a-zA-Z0-9][a-zA-Z0-9.-]*$ ]]; then
+    echo 'Run Cloud did not return a usable public URL.' >&2
+    exit 1
+  fi
+fi
+
 if ! id "$service_user" >/dev/null 2>&1; then
   useradd --system --user-group --home-dir "$data" --shell /usr/sbin/nologin "$service_user"
 fi

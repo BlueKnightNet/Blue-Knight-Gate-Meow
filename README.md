@@ -2,38 +2,19 @@
 
 ## Install on Run Cloud
 
-Create a [persistent Run Cloud sandbox](https://docs.run.cloud/compute/boxes)
-with port 8080 exposed. Use the `runcloud/agent-base` image to start with Node.js
-and npm already installed. Persistence disables the five-minute idle pause.
-
-### 1. Create the sandbox in Run Cloud
-
-In the Run Cloud dashboard, create a persistent sandbox with the `runcloud/agent-base` image. Give it a unique name so it gets its own public hostname.
-
-### 2. Expose port 8080
-
-Publish port `8080` for that sandbox and copy the public HTTPS URL Run Cloud assigns. Open the sandbox?s web shell from the dashboard.
-
-### 3. Run the installer in the Run Cloud web shell
-
-Paste this block into the sandbox?s Bash shell. When prompted, paste the public HTTPS URL from step 2.
+Open the Run Cloud web shell for a persistent sandbox. The `runcloud/agent-base` image includes Node.js and npm.
 
 ```bash
-read -r -p 'Public HTTPS URL from Run Cloud: ' panel_url &&
 curl -fsSL https://raw.githubusercontent.com/BlueKnightNet/Blue-Knight-Gate-Meow/blue-knight-net/install.sh -o /tmp/blue-knight-gate-install.sh &&
-bash /tmp/blue-knight-gate-install.sh "$panel_url"
+bash /tmp/blue-knight-gate-install.sh
 ```
 
-Each fresh installation generates its own panel password, subscription token, and proxy UUID.
+1. Wait for the packages to finish installing.
+2. Enter `Y` to let the installer generate a 14-character name and publish port `8080`. It reuses the existing route if the sandbox already has one.
+3. Follow the Run Cloud sign-in prompt if `RUN_CLOUD_API_KEY` is unset. Run Cloud requires a persistent sandbox to publish a route.
+4. Open the HTTPS URL the installer prints. The panel password is the `PANEL_PASSWORD` entry in `/etc/blue-knight-gate.env`.
 
-### 4. Open the panel
-
-Open the HTTPS URL printed by the installer and use the `PANEL_PASSWORD` entry in
-`/etc/blue-knight-gate.env` to sign in. Only root can read that file. The
-installer starts a systemd service when available. On sandboxes without
-systemd it starts a background process and writes to
-`/var/log/blue-knight-gate.log`. Rerun the installer if the sandbox reboots
-and the background process needs to be started again.
+If you already have a public HTTPS URL, you can pass it directly with `bash /tmp/blue-knight-gate-install.sh "$panel_url"`.
 
 The public HTTPS endpoint serves the panel. WebSocket transports require
 WebSocket forwarding from the HTTPS endpoint.
