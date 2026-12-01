@@ -64,15 +64,19 @@ if [[ -z $public_url ]]; then
     *) echo 'Panel setup skipped.'; exit 0 ;;
   esac
 
-  if [[ -z ${RUN_CLOUD_API_KEY:-} ]]; then
-    npx --yes runcloud login
+  runcloud_cli=(npx --yes --package=runcloud -- runcloud)
+  if ! node -e 'process.exit(Number(process.versions.node.split(".")[0]) < 22 ? 1 : 0)'; then
+    runcloud_cli=(npx --yes --package=node@22 --package=runcloud -- runcloud)
   fi
-  sandbox=$(npx --yes runcloud sandbox get "$sandbox_id" --json)
+  if [[ -z ${RUN_CLOUD_API_KEY:-} ]]; then
+    "${runcloud_cli[@]}" login
+  fi
+  sandbox=$("${runcloud_cli[@]}" sandbox get "$sandbox_id" --json)
   panel_name=$(node -e 'const box = JSON.parse(process.argv[1]).box; if (box) process.stdout.write(box.name || "");' "$sandbox")
   if [[ -z $panel_name ]]; then
     panel_name=$(openssl rand -hex 7)
   fi
-  route=$(npx --yes runcloud sandbox expose "$sandbox_id" --name "$panel_name" --port "$port" --json)
+  route=$("${runcloud_cli[@]}" sandbox expose "$sandbox_id" --name "$panel_name" --port "$port" --json)
   public_url=$(node -e 'process.stdout.write(JSON.parse(process.argv[1]).url || "");' "$route")
   if [[ ! $public_url =~ ^https://[a-zA-Z0-9][a-zA-Z0-9.-]*$ ]]; then
     echo 'Run Cloud did not return a usable public URL.' >&2
