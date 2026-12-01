@@ -6,21 +6,19 @@ Create a [persistent Run Cloud sandbox](https://docs.run.cloud/compute/boxes)
 with port 8080 exposed. Use the `runcloud/agent-base` image to start with Node.js
 and npm already installed. Persistence disables the five-minute idle pause.
 
-```bash
-runcloud sandbox create --name blue-knight-gate --image runcloud/agent-base --persistent --expose 8080 --cpu 1 --memory 1024
-runcloud sandbox ssh blue-knight-gate
-```
-
-In the sandbox's root shell, download and run the installer. Replace the
-example URL with the HTTPS URL assigned to your sandbox.
+Run this from a local Bash terminal signed in to the intended Run Cloud account.
+The random suffix gives each installation its own sandbox name and HTTPS URL.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/BlueKnightNet/Blue-Knight-Gate-Meow/blue-knight-net/install.sh -o /tmp/blue-knight-gate-install.sh &&
-bash /tmp/blue-knight-gate-install.sh https://blue-knight-gate-box.run.cloud
+panel_name="blue-knight-gate-$(openssl rand -hex 8)"
+panel_url="https://${panel_name}-box.run.cloud"
+runcloud sandbox create --name "$panel_name" --image runcloud/agent-base --persistent --expose 8080 --cpu 1 --memory 1024 &&
+runcloud sandbox ssh "$panel_name" -- "curl -fsSL https://raw.githubusercontent.com/BlueKnightNet/Blue-Knight-Gate-Meow/blue-knight-net/install.sh -o /tmp/blue-knight-gate-install.sh && bash /tmp/blue-knight-gate-install.sh '$panel_url'"
 ```
 
-On a non-root shell with `sudo` installed, use `sudo bash` on the second line.
-If you exposed a different port, pass it after the URL.
+For an existing sandbox, pass its own assigned HTTPS URL to `install.sh`.
+The installer generates a separate panel password, subscription token, and
+proxy UUID on each fresh installation.
 
 Open the assigned URL and use the `PANEL_PASSWORD` entry in
 `/etc/blue-knight-gate.env` to sign in. Only root can read that file. The
