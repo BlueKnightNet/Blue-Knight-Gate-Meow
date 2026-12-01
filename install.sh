@@ -43,7 +43,7 @@ if [[ -e $app ]]; then
     exit 1
   }
 else
-  git clone --branch blue-knight-net --single-branch "$repo" "$app"
+  git clone --depth 1 --branch blue-knight-net --single-branch "$repo" "$app"
 fi
 cd "$app"
 npm ci --omit=dev
